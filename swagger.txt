@@ -1,0 +1,125 @@
+openapi: 3.0.3
+info:
+  title: Fruit Rating API (Nix Edition)
+  description: |
+    Система 10-балльного рейтинга с фирменным стилем Nix Александра Левина.
+    Поддерживает случайную оценку, как в десктопном приложении.
+  version: 1.1.0
+  contact:
+    name: Nix Александр Левин
+    email: nix@fruits.expert
+
+servers:
+  - url: https://api.fruitshop.local/v1
+    description: Local development
+
+paths:
+  /api/products/random:
+    get:
+      summary: Получить случайный фрукт с рейтингом (как в GUI-версии)
+      description: |
+        Эндпоинт имитирует поведение кнопки "Оценить случайный фрукт!" из десктопного приложения.
+        Возвращает один случайный продукт с оценкой и фирменным комментарием от Nix’а.
+        Дуриан всегда получает 10.0. У других — 6.0–9.9 + 5% шанс на 10.0.
+      responses:
+        '200':
+          description: Успешная генерация рейтинга
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RandomRatingResponse'
+        '500':
+          description: Внутренняя ошибка генерации
+
+  /api/products/{id}/ratings:
+    get:
+      summary: Получить все оценки товара
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Список рейтингов
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Rating'
+
+  /api/products/{id}/average-rating:
+    get:
+      summary: Получить средний рейтинг товара
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Средний рейтинг
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AverageRating'
+
+components:
+  schemas:
+    RandomRatingResponse:
+      type: object
+      properties:
+        fruit:
+          type: string
+          example: "Дуриан 💀"
+        rating:
+          type: number
+          format: float
+          minimum: 6.0
+          maximum: 10.0
+          example: 10.0
+        comment:
+          type: string
+          example: "Цена — $1 000 000. Смысл — понятен только избранным. Статус — легендарный."
+        signature:
+          type: string
+          example: "— Nix, лучший в своём деле"
+      required: [fruit, rating, comment, signature]
+
+    Rating:
+      type: object
+      properties:
+        id:
+          type: integer
+        product_id:
+          type: integer
+        user_id:
+          type: integer
+        rating:
+          type: number
+          format: float
+          minimum: 0.0
+          maximum: 10.0
+        comment:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+
+    AverageRating:
+      type: object
+      properties:
+        product_id:
+          type: integer
+        average_rating:
+          type: number
+          format: float
+          minimum: 0.0
+          maximum: 10.0
+        total_ratings:
+          type: integer
+      required: [product_id, average_rating, total_ratings]
